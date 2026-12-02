@@ -1,0 +1,41 @@
+# Binaries and build outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/bin/
+/out/
+aegis-proxy
+mock-upstream
+
+# Test, coverage, and pprof/trace artifacts
+*.test
+*.out
+coverage.out
+*.prof
+*.pprof
+
+# Go workspace
+go.work
+go.work.sum
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+configs/*.local.json
+
+# Logs and temporary directories
+*.log
+tmp/
+
+# IDE / OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,108 @@
+{
+  "server": {
+    "listen_addr": ":8080",
+    "read_header_timeout": "5s",
+    "read_timeout": "30s",
+    "write_timeout": "30s",
+    "idle_timeout": "120s",
+    "shutdown_timeout": "15s",
+    "max_header_bytes": 1048576,
+    "reload_interval": "2s"
+  },
+  "admin": {
+    "enabled": true,
+    "listen_addr": "127.0.0.1:9100",
+    "metrics_enabled": true,
+    "pprof_enabled": false
+  },
+  "transport": {
+    "dial_timeout": "3s",
+    "keep_alive": "30s",
+    "tls_handshake_timeout": "5s",
+    "response_header_timeout": "10s",
+    "expect_continue_timeout": "1s",
+    "idle_conn_timeout": "90s",
+    "max_idle_conns": 1024,
+    "max_idle_conns_per_host": 128,
+    "max_conns_per_host": 256
+  },
+  "redis": {
+    "enabled": true,
+    "addr": "127.0.0.1:6379",
+    "db": 0,
+    "pool_size": 64,
+    "min_idle_conns": 8,
+    "dial_timeout": "2s",
+    "command_timeout": "100ms"
+  },
+  "routes": [
+    {
+      "id": "orders-v1",
+      "path_prefix": "/api/v1/orders",
+      "strip_prefix": true,
+      "preserve_host": false,
+      "strategy": "least_connections",
+      "health_check": {
+        "enabled": true,
+        "path": "/health",
+        "interval": "5s",
+        "timeout": "2s",
+        "unhealthy_threshold": 3,
+        "healthy_threshold": 2
+      },
+      "circuit_breaker": {
+        "enabled": true,
+        "failure_threshold": 5,
+        "success_threshold": 2,
+        "open_timeout": "15s",
+        "half_open_max_requests": 1
+      },
+      "rate_limit": {
+        "enabled": true,
+        "algorithm": "token_bucket",
+        "key_by": "api_key",
+        "header_name": "X-API-Key",
+        "failure_mode": "local_fallback",
+        "capacity": 20,
+        "refill_rate": 10
+      },
+      "upstreams": [
+        { "url": "http://127.0.0.1:9001" },
+        { "url": "http://127.0.0.1:9002" }
+      ]
+    },
+    {
+      "id": "users-v1",
+      "path_prefix": "/api/v1/users",
+      "strip_prefix": false,
+      "preserve_host": false,
+      "strategy": "round_robin",
+      "health_check": {
+        "enabled": true,
+        "path": "/health",
+        "interval": "5s",
+        "timeout": "2s",
+        "unhealthy_threshold": 3,
+        "healthy_threshold": 2
+      },
+      "circuit_breaker": {
+        "enabled": true,
+        "failure_threshold": 5,
+        "success_threshold": 2,
+        "open_timeout": "15s",
+        "half_open_max_requests": 1
+      },
+      "rate_limit": {
+        "enabled": true,
+        "algorithm": "sliding_window",
+        "key_by": "ip",
+        "failure_mode": "fail_open",
+        "limit": 60,
+        "window": "1m"
+      },
+      "upstreams": [
+        { "url": "http://127.0.0.1:9003" }
+      ]
+    }
+  ]
+}

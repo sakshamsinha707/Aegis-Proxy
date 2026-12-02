@@ -1,0 +1,76 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+
+  upstream-1:
+    build: .
+    entrypoint: ["/usr/local/bin/mock-upstream"]
+    command: ["-addr", ":9001", "-name", "orders-1"]
+    expose:
+      - "9001"
+
+  upstream-2:
+    build: .
+    entrypoint: ["/usr/local/bin/mock-upstream"]
+    command: ["-addr", ":9002", "-name", "orders-2"]
+    expose:
+      - "9002"
+
+  upstream-3:
+    build: .
+    entrypoint: ["/usr/local/bin/mock-upstream"]
+    command: ["-addr", ":9003", "-name", "users-1"]
+    expose:
+      - "9003"
+
+  proxy-1:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+      upstream-1:
+        condition: service_started
+      upstream-2:
+        condition: service_started
+      upstream-3:
+        condition: service_started
+    volumes:
+      - ./configs/config.docker.json:/etc/aegis/config.json:ro
+    ports:
+      - "8081:8080"
+      - "9101:9100"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9100/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  proxy-2:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+      upstream-1:
+        condition: service_started
+      upstream-2:
+        condition: service_started
+      upstream-3:
+        condition: service_started
+    volumes:
+      - ./configs/config.docker.json:/etc/aegis/config.json:ro
+    ports:
+      - "8082:8080"
+      - "9102:9100"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9100/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
